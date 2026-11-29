@@ -1,0 +1,10 @@
+# Corrected fstab for Vivo Y67 (MT6750)
+/boot           emmc    /dev/block/mmcblk0p25
+/recovery       emmc    /dev/block/mmcblk0p1
+/system         ext4    /dev/block/mmcblk0p31
+/cache          ext4    /dev/block/mmcblk0p32
+/data           ext4    /dev/block/mmcblk0p33
+/cust           ext4    /dev/block/mmcblk0p10
+/nvdata         ext4    /dev/block/mmcblk0p6
+/protect1       ext4    /dev/block/mmcblk0p13
+/protect2       ext4    /dev/block/mmcblk0p14
