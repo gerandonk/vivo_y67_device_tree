@@ -11,7 +11,7 @@ jobs:
       - name: Maximize build space
         uses: easimon/maximize-build-space@master
         with:
-          root-reserve-mb: 512
+          root-reserve-mb: 4096
           swap-size-mb: 4096
           remove-dotnet: 'true'
           remove-android: 'true'
@@ -19,15 +19,22 @@ jobs:
           remove-codeql: 'true'
           remove-docker-images: 'true'
 
+      - name: Setup temporary directory on /mnt
+        run: |
+          sudo mkdir -p /mnt/tmp /mnt/twrp
+          sudo chown -R $USER:$USER /mnt/tmp /mnt/twrp
+          echo "TMPDIR=/mnt/tmp" >> $GITHUB_ENV
+
       - name: Checkout device tree repository
         uses: actions/checkout@v4
 
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential curl flex g++-multilib gcc-multilib git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev openjdk-8-jdk python2 python3
+          sudo apt-get install -y --no-install-recommends bc bison build-essential curl flex g++-multilib gcc-multilib git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev openjdk-8-jdk python2 python3
           sudo ln -sf /usr/bin/python2 /usr/bin/python
           sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/*
 
       - name: Configure git and install repo
         run: |
