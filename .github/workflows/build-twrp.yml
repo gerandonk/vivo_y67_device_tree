@@ -114,18 +114,15 @@ jobs:
             --board 1646278755 \
             --output recovery-unsigned.img
 
-          # Buat blok tanda tangan AVBv1 standar menggunakan OpenSSL
           openssl pkcs8 -in ~/twrp/build/target/product/security/verity.pk8 -inform DER -nocrypt -out /tmp/verity.pem
           python3 - << 'EOF'
-          import subprocess, struct
+          import os, subprocess
 
           with open("recovery-unsigned.img", "rb") as f:
               img_data = f.read()
 
-          # Authenticated attributes ASN.1 DER untuk target "/recovery" dan panjang image
           target = b"/recovery"
           length = len(img_data)
-          # Encode length as minimal big-endian bytes
           len_bytes = length.to_bytes((length.bit_length() + 7) // 8, "big")
           if len_bytes[0] & 0x80:
               len_bytes = b"\x00" + len_bytes
@@ -147,8 +144,8 @@ jobs:
               "openssl", "dgst", "-sha256", "-sign", "/tmp/verity.pem", "/tmp/to_sign.bin"
           ])
 
-          # Bungkus BootSignature ASN.1 SEQUENCE (formatVersion=1, certificate, algorithmIdentifier, authenticatedAttributes, signature)
-          with open("/root/../home/runner/twrp/build/target/product/security/verity.x509.pem", "rb") as f:
+          cert_path = os.path.expanduser("~/twrp/build/target/product/security/verity.x509.pem")
+          with open(cert_path, "rb") as f:
               pem = f.read()
           cert_der = subprocess.check_output(["openssl", "x509", "-outform", "DER"], input=pem)
 
