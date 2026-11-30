@@ -78,7 +78,8 @@ jobs:
           source build/envsetup.sh
           lunch omni_bbk6750_66_m-eng
           mkdir -p out/target/product/bbk6750_66_m/recovery/root/sbin
-          mka recoveryimage -j$(nproc --all)
+          mka recoveryimage boot_signer -j2
+
           
       - name: Inject MediaTek 512-byte ROOTFS header and Sign AVBv1
         run: |
@@ -114,7 +115,9 @@ jobs:
             --board 1646278755 \
             --output recovery-unsigned.img
 
-          java -Xmx512M -jar ~/twrp/out/host/linux-x86/framework/boot_signer.jar \
+          BOOT_SIGNER=$(find ~/twrp/out/host/linux-x86 -name "boot_signer.jar" | head -n 1)
+          echo "Menggunakan boot_signer: $BOOT_SIGNER"
+          java -Xmx512M -jar "$BOOT_SIGNER" \
             /recovery recovery-unsigned.img \
             ~/twrp/build/target/product/security/verity.pk8 \
             ~/twrp/build/target/product/security/verity.x509.pem \
