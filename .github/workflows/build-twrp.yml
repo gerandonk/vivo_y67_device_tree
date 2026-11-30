@@ -54,6 +54,19 @@ jobs:
         run: |
           mkdir -p ~/twrp/device/bbk
           cp -r "${{ github.workspace }}/device/bbk/bbk6750_66_m" ~/twrp/device/bbk/
+          
+      - name: Add device tree and extract stock kernel
+        run: |
+          mkdir -p ~/twrp/device/bbk
+          cp -r "${{ github.workspace }}/device/bbk/bbk6750_66_m" ~/twrp/device/bbk/
+          cd ~/twrp/device/bbk/bbk6750_66_m
+          if [ ! -f kernel ]; then
+            echo "=== Mengekstrak kernel dari stock recovery.img ==="
+            python3 ~/twrp/system/core/mkbootimg/unpack_bootimg --boot_img recovery.img --out unpacked_stock
+            cp unpacked_stock/kernel kernel
+            rm -rf unpacked_stock recovery.img
+          fi
+          ls -lh ~/twrp/device/bbk/bbk6750_66_m/kernel
 
       - name: Build recovery
         run: |
@@ -61,7 +74,7 @@ jobs:
           export ALLOW_MISSING_DEPENDENCIES=true
           export USE_CCACHE=0
           source build/envsetup.sh
-          lunch omni_bbk6750_66_m-eng
+          lunch bbk6750_66_m-eng
           mka recoveryimage -j$(nproc --all)
 
       - name: Upload recovery.img
