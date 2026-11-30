@@ -8,23 +8,17 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 350
     steps:
-      - name: Maximize build space
-        uses: easimon/maximize-build-space@master
-        with:
-          root-reserve-mb: 6144
-          swap-size-mb: 4096
-          remove-dotnet: 'true'
-          remove-android: 'true'
-          remove-haskell: 'true'
-          remove-codeql: 'true'
-          remove-docker-images: 'true'
-
-      - name: Setup directories on /mnt
+      - name: Free up disk space safely
         run: |
-          sudo mkdir -p /mnt/tmp /mnt/twrp /mnt/home /mnt/out
-          sudo chown -R $USER:$USER /mnt/tmp /mnt/twrp /mnt/home /mnt/out
-          echo "TMPDIR=/mnt/tmp" >> $GITHUB_ENV
-          echo "OUT_DIR_COMMON_BASE=/mnt/out" >> $GITHUB_ENV
+          echo "=== Disk space before cleanup ==="
+          df -h
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /usr/local/lib/android
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force || true
+          sudo apt-get clean
+          echo "=== Disk space after cleanup ==="
           df -h
 
       - name: Checkout device tree repository
@@ -43,27 +37,27 @@ jobs:
           git config --global user.name "GitHub Actions"
           git config --global user.email "actions@github.com"
           git config --global color.ui false
-          mkdir -p /mnt/home/bin
+          mkdir -p ~/bin
           curl https://storage.googleapis.com/git-repo-downloads/repo > ~/bin/repo
-          chmod a+x /mnt/home/bin/repo
-          echo "/mnt/home/bin" >> $GITHUB_PATH
+          chmod a+x ~/bin/repo
+          echo "$HOME/bin" >> $GITHUB_PATH
 
       - name: Sync TWRP source
         run: |
-          cd /mnt/twrp
+          mkdir -p ~/twrp && cd ~/twrp
           repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_omni.git -b twrp-9.0
           repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags --optimized-fetch --prune
-          rm -rf /mnt/twrp/.repo
+          rm -rf ~/twrp/.repo
           df -h
 
       - name: Add device tree
         run: |
-          mkdir -p /mnt/twrp/device/bbk
-          cp -r "${{ github.workspace }}/device/bbk/bbk6750_66_m" /mnt/twrp/device/bbk/
+          mkdir -p ~/twrp/device/bbk
+          cp -r "${{ github.workspace }}/device/bbk/bbk6750_66_m" ~/twrp/device/bbk/
 
       - name: Build recovery
         run: |
-          cd /mnt/twrp
+          cd ~/twrp
           export ALLOW_MISSING_DEPENDENCIES=true
           export USE_CCACHE=0
           source build/envsetup.sh
@@ -74,4 +68,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: recovery-vivo-y67
-          path: /mnt/out/twrp/target/product/bbk6750_66_m/recovery.img
+          path: ~/twrp/out/target/product/bbk6750_66_m/recovery.img
