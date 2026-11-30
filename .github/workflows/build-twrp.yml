@@ -61,12 +61,18 @@ jobs:
           cp -r "${{ github.workspace }}/device/bbk/bbk6750_66_m" ~/twrp/device/bbk/
           cd ~/twrp/device/bbk/bbk6750_66_m
           if [ ! -f kernel ]; then
-            echo "=== Mengekstrak kernel dari stock recovery.img ==="
-            python3 ~/twrp/system/core/mkbootimg/unpack_bootimg --boot_img recovery.img --out unpacked_stock
+            [ -f recovery.img.gz ] && gunzip -f recovery.img.gz
+            [ -f recovery.zip ] && unzip -o recovery.zip
+            STOCK_IMG=""
+            [ -f recovery.img ] && STOCK_IMG="recovery.img"
+            [ -z "$STOCK_IMG" ] && [ -f boot.img ] && STOCK_IMG="boot.img"
+            echo "=== Mengekstrak kernel dari $STOCK_IMG ==="
+            python2 ~/twrp/system/core/mkbootimg/unpack_bootimg --boot_img "$STOCK_IMG" --out unpacked_stock
             cp unpacked_stock/kernel kernel
-            rm -rf unpacked_stock recovery.img
+            rm -rf unpacked_stock recovery.img boot.img
           fi
           ls -lh ~/twrp/device/bbk/bbk6750_66_m/kernel
+
 
       - name: Build recovery
         run: |
