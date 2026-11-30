@@ -75,7 +75,7 @@ jobs:
           export ALLOW_MISSING_DEPENDENCIES=true
           export USE_CCACHE=0
           source build/envsetup.sh
-          lunch bbk6750_66_m-eng
+          lunch omni_bbk6750_66_m-eng
           mka recoveryimage -j$(nproc --all)
 
 
