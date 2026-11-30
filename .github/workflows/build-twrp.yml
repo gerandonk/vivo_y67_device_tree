@@ -104,7 +104,7 @@ jobs:
           ~/twrp/out/host/linux-x86/bin/mkbootimg \
             --kernel ~/twrp/device/bbk/bbk6750_66_m/kernel \
             --ramdisk ramdisk-recovery-mtk.img \
-            --cmdline "bootopt=64S3,32N2,64N2 product.version=PD1612_D_1.11.54 androidboot.selinux=permissive" \
+            --cmdline "bootopt=64S3,32N2,64N2 product.version=PD1612_D_1.11.54" \
             --base 0x40078000 \
             --pagesize 2048 \
             --kernel_offset 0x00008000 \
