@@ -11,7 +11,7 @@ jobs:
       - name: Maximize build space
         uses: easimon/maximize-build-space@master
         with:
-          root-reserve-mb: 4096
+          root-reserve-mb: 512
           swap-size-mb: 4096
           remove-dotnet: 'true'
           remove-android: 'true'
@@ -27,7 +27,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential curl flex g++-multilib gcc-multilib git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev openjdk-8-jdk python2 python3
           sudo ln -sf /usr/bin/python2 /usr/bin/python
-
+          sudo apt-get clean
 
       - name: Configure git and install repo
         run: |
@@ -41,18 +41,21 @@ jobs:
 
       - name: Sync TWRP source
         run: |
-          mkdir -p ~/twrp && cd ~/twrp
+          sudo mkdir -p /mnt/twrp
+          sudo chown -R $USER:$USER /mnt/twrp
+          cd /mnt/twrp
           repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_omni.git -b twrp-9.0
-          repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
+          repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags --optimized-fetch --prune
+          rm -rf /mnt/twrp/.repo
 
       - name: Add device tree
         run: |
-          mkdir -p ~/twrp/device/bbk
-          cp -r "${{ github.workspace }}/device/bbk/bbk6750_66_m" ~/twrp/device/bbk/
+          mkdir -p /mnt/twrp/device/bbk
+          cp -r "${{ github.workspace }}/device/bbk/bbk6750_66_m" /mnt/twrp/device/bbk/
 
       - name: Build recovery
         run: |
-          cd ~/twrp
+          cd /mnt/twrp
           export ALLOW_MISSING_DEPENDENCIES=true
           source build/envsetup.sh
           lunch omni_bbk6750_66_m-eng
@@ -62,4 +65,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: recovery-vivo-y67
-          path: ~/twrp/out/target/product/bbk6750_66_m/recovery.img
+          path: /mnt/twrp/out/target/product/bbk6750_66_m/recovery.img
