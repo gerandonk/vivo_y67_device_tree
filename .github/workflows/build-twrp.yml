@@ -5,8 +5,8 @@ on:
 
 jobs:
   build:
-    #runs-on: ubuntu-20.04
-    runs-on: instabox-medium
+    runs-on: ubuntu-20.04
+    #runs-on: instabox-medium
     timeout-minutes: 350
     steps:
       - name: Maximize build space
