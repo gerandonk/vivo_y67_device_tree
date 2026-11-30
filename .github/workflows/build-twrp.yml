@@ -80,30 +80,25 @@ jobs:
           mkdir -p out/target/product/bbk6750_66_m/recovery/root/sbin
           mka recoveryimage -j$(nproc --all)
           
-      - name: Inject MediaTek 512-byte ROOTFS header
+      - name: Inject MediaTek 512-byte ROOTFS header and Sign AVBv1
         run: |
           cd ~/twrp/out/target/product/bbk6750_66_m
-          cp recovery.img recovery-raw.img
           python2 - << 'EOF'
           import struct
 
           with open("ramdisk-recovery.img", "rb") as f:
               ramdisk = f.read()
 
-          # Cek apakah sudah ada magic MediaTek (0x58881688)
           if ramdisk[:4] != b"\x88\x16\x88\x58":
-              # Buat header MediaTek 512-byte untuk ROOTFS
               magic = 0x58881688
               size = len(ramdisk)
               name = b"ROOTFS".ljust(32, b"\x00")
               header = struct.pack("<II32s", magic, size, name).ljust(512, b"\xff")
               with open("ramdisk-recovery-mtk.img", "wb") as out:
                   out.write(header + ramdisk)
-              print("Header MediaTek ROOTFS 512-byte berhasil ditambahkan!")
           else:
               with open("ramdisk-recovery-mtk.img", "wb") as out:
                   out.write(ramdisk)
-              print("Header MediaTek sudah ada.")
           EOF
 
           ~/twrp/out/host/linux-x86/bin/mkbootimg \
@@ -117,7 +112,13 @@ jobs:
             --second_offset 0x00e88000 \
             --tags_offset 0x03f88000 \
             --board 1646278755 \
-            --output recovery.img
+            --output recovery-unsigned.img
+
+          java -Xmx512M -jar ~/twrp/out/host/linux-x86/framework/boot_signer.jar \
+            /recovery recovery-unsigned.img \
+            ~/twrp/build/target/product/security/verity.pk8 \
+            ~/twrp/build/target/product/security/verity.x509.pem \
+            recovery.img
           ls -lh recovery.img
 
       - name: Upload recovery.img
