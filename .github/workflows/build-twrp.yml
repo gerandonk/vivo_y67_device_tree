@@ -80,85 +80,9 @@ jobs:
           mkdir -p out/target/product/bbk6750_66_m/recovery/root/sbin
           mka recoveryimage boot_signer -j2
           
-      - name: Inject MediaTek 512-byte ROOTFS header and Sign AVBv1
+      - name: Keep standard TWRP recovery image
         run: |
           cd ~/twrp/out/target/product/bbk6750_66_m
-          python2 - << 'EOF'
-          import struct
-
-          with open("ramdisk-recovery.img", "rb") as f:
-              ramdisk = f.read()
-
-          if ramdisk[:4] != b"\x88\x16\x88\x58":
-              magic = 0x58881688
-              size = len(ramdisk)
-              name = b"ROOTFS".ljust(32, b"\x00")
-              header = struct.pack("<II32s", magic, size, name).ljust(512, b"\xff")
-              with open("ramdisk-recovery-mtk.img", "wb") as out:
-                  out.write(header + ramdisk)
-          else:
-              with open("ramdisk-recovery-mtk.img", "wb") as out:
-                  out.write(ramdisk)
-          EOF
-
-          ~/twrp/out/host/linux-x86/bin/mkbootimg \
-            --kernel ~/twrp/device/bbk/bbk6750_66_m/kernel \
-            --ramdisk ramdisk-recovery-mtk.img \
-            --cmdline "bootopt=64S3,32N2,64N2 product.version=PD1612_D_1.11.54" \
-            --base 0x40078000 \
-            --pagesize 2048 \
-            --kernel_offset 0x00008000 \
-            --ramdisk_offset 0x0ff88000 \
-            --second_offset 0x00e88000 \
-            --tags_offset 0x03f88000 \
-            --board 1646278755 \
-            --output recovery-unsigned.img
-
-          openssl pkcs8 -in ~/twrp/build/target/product/security/verity.pk8 -inform DER -nocrypt -out /tmp/verity.pem
-          python3 - << 'EOF'
-          import os, subprocess
-
-          with open("recovery-unsigned.img", "rb") as f:
-              img_data = f.read()
-
-          target = b"/recovery"
-          length = len(img_data)
-          len_bytes = length.to_bytes((length.bit_length() + 7) // 8, "big")
-          if len_bytes[0] & 0x80:
-              len_bytes = b"\x00" + len_bytes
-
-          def der_len(n):
-              if n < 0x80:
-                  return bytes([n])
-              b = n.to_bytes((n.bit_length() + 7) // 8, "big")
-              return bytes([0x80 | len(b)]) + b
-
-          t_tlv = b"\x13" + der_len(len(target)) + target
-          l_tlv = b"\x02" + der_len(len(len_bytes)) + len_bytes
-          auth_attrs = b"\x30" + der_len(len(t_tlv + l_tlv)) + t_tlv + l_tlv
-
-          with open("/tmp/to_sign.bin", "wb") as f:
-              f.write(img_data + auth_attrs)
-
-          sig = subprocess.check_output([
-              "openssl", "dgst", "-sha256", "-sign", "/tmp/verity.pem", "/tmp/to_sign.bin"
-          ])
-
-          cert_path = os.path.expanduser("~/twrp/build/target/product/security/verity.x509.pem")
-          with open(cert_path, "rb") as f:
-              pem = f.read()
-          cert_der = subprocess.check_output(["openssl", "x509", "-outform", "DER"], input=pem)
-
-          ver_tlv = b"\x02\x01\x01"
-          alg_tlv = bytes.fromhex("300d06092a864886f70d01010b0500")
-          sig_tlv = b"\x04" + der_len(len(sig)) + sig
-          body = ver_tlv + cert_der + alg_tlv + auth_attrs + sig_tlv
-          boot_sig = b"\x30" + der_len(len(body)) + body
-
-          with open("recovery.img", "wb") as out:
-              out.write(img_data + boot_sig)
-          print("AVBv1 BootSignature berhasil ditambahkan! Ukuran akhir:", len(img_data) + len(boot_sig))
-          EOF
           ls -lh recovery.img
 
       - name: Upload recovery.img
