@@ -69,6 +69,12 @@ jobs:
           fi
           ls -lh ~/twrp/device/bbk/bbk6750_66_m/kernel
 
+      - name: Debug vendor TWRP dirs
+        run: |
+          cd ~/twrp
+          ls -d vendor/omni vendor/twrp 2>/dev/null || true
+          ls vendor/omni/config/common.mk vendor/twrp/config/common.mk 2>/dev/null || true
+
       - name: Build recovery
         run: |
           cd ~/twrp
