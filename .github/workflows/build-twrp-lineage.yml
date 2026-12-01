@@ -1,0 +1,56 @@
+name: Build TWRP for Vivo Y67
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build TWRP Image
+    runs-on: ubuntu-22.04
+    
+    steps:
+      - name: Maximize Build Space
+        uses: easimon/maximize-build-space@master
+        with:
+          root-reserve-mb: 1024
+          swap-size-mb: 8192
+          remove-dotnet: 'true'
+          remove-android: 'true'
+          remove-haskell: 'true'
+          remove-docker-images: 'true'
+
+      - name: Set up Build Environment
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git-core gnupg flex bison build-essential zip curl zlib1g-dev gcc-multilib g++-multilib libc6-dev-i386 lib32ncurses5-dev x11proto-core-dev libx11-dev tree lib32z-dev libgl1-mesa-dev libxml2-utils xsltproc unzip jq bc ccache libssl-dev rsync
+          mkdir -p ~/bin
+          curl https://storage.googleapis.com/git-repo-downloads/repo > ~/bin/repo
+          chmod a+x ~/bin/repo
+          git config --global user.name "BuildBot"
+          git config --global user.email "buildbot@github.com"
+
+      - name: Initialize and Sync Repo
+        run: |
+          mkdir workspace
+          cd workspace
+          ~/bin/repo init -u https://github.com/LineageOS/android.git -b cm-14.1 --depth=1
+          ~/bin/repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
+
+      - name: Clone Device Tree
+        run: |
+          cd workspace
+          git clone https://github.com/guuemmie/android_device_vivo_y67.git -b TWRP device/vivo/y67
+
+      - name: Build TWRP
+        run: |
+          cd workspace
+          export ALLOW_MISSING_DEPENDENCIES=true
+          source build/envsetup.sh
+          lunch cm_y67-eng
+          mka recoveryimage -j$(nproc --all)
+
+      - name: Upload TWRP Image
+        uses: actions/upload-artifact@v3
+        with:
+          name: twrp-recovery-vivo-y67
+          path: workspace/out/target/product/y67/recovery.img
