@@ -40,7 +40,7 @@ prepare() {
 	done
 	# Vendor tree forces -Werror after KCFLAGS; strip it so -Wno-error wins.
 	find "$builddir" -name Makefile -o -name Kbuild | while read -r f; do
-		sed -i 's/-Werror[^ ]*//g' "$f"
+		sed -i -E 's/-Werror(=[^ )]*)?//g' "$f"
 	done
 }
 

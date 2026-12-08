@@ -41,7 +41,7 @@ jobs:
           # (fixed via HOSTCFLAGS=-fcommon in build steps)
           # Vendor tree forces -Werror after KCFLAGS, so strip it from build files.
           grep -rIl --include=Makefile --include=Kbuild -- '-Werror' . \
-            | xargs -r sed -i 's/-Werror[^ ]*//g'
+            | xargs -r sed -i -E 's/-Werror(=[^ )]*)?//g'
           grep -rIn --include=Makefile --include=Kbuild -- '-Werror' . || echo "no -Werror left"
 
       - name: Configure
