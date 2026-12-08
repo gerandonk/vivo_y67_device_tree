@@ -30,24 +30,35 @@ jobs:
             bc bison build-essential flex gcc-aarch64-linux-gnu libssl-dev xz-utils
           aarch64-linux-gnu-gcc --version
 
+      - name: Patch kernel for modern toolchain (GCC 11)
+        run: |
+          cd kernel
+          # 3.18 ships compiler-gcc5.h only; GCC 11 needs its own include.
+          if [ ! -f include/linux/compiler-gcc11.h ]; then
+            printf '#include "compiler-gcc5.h"\n' > include/linux/compiler-gcc11.h
+          fi
+          # GCC 10+ defaults to -fno-common; old dtc shipped in 3.18 breaks.
+          # (fixed via HOSTCFLAGS=-fcommon in build steps)
+
       - name: Configure
         run: |
           cp "${{ github.workspace }}/nura-port/linux-vivo-pd1612/config-vivo-pd1612.aarch64" kernel/.config
           sed -i 's/^CONFIG_CROSS_COMPILE=.*/CONFIG_CROSS_COMPILE=""/' kernel/.config
-          make -C kernel ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+          make -C kernel ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            HOSTCFLAGS="-fcommon -Wno-error" olddefconfig
           grep -E '^CONFIG_MODULES(=| is not set)' kernel/.config || echo "CONFIG_MODULES not present"
 
       - name: Build Image.gz-dtb
         run: |
           make -C kernel ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
-            KCFLAGS="-Wno-error" HOSTCFLAGS="-Wno-error" \
+            KCFLAGS="-Wno-error" HOSTCFLAGS="-fcommon -Wno-error" \
             -j"$(nproc)" Image.gz-dtb
 
       - name: Build modules (if enabled)
         run: |
           if grep -q '^CONFIG_MODULES=y' kernel/.config; then
             make -C kernel ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
-              KCFLAGS="-Wno-error" HOSTCFLAGS="-Wno-error" \
+              KCFLAGS="-Wno-error" HOSTCFLAGS="-fcommon -Wno-error" \
               -j"$(nproc)" modules
           else
             echo "CONFIG_MODULES disabled; skipping modules"

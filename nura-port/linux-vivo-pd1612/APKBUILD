@@ -32,6 +32,14 @@ source="
 # Defconfig: y67_flexy_defconfig (DTB base even6755_65u_m, appended -> Image.gz-dtb)
 # checksums: run `pmbootstrap checksum linux-vivo-pd1612` on first build.
 
+prepare() {
+	# 3.18 ships compiler-gcc5.h max; newer GCC needs a shim include.
+	for v in $(seq 6 20); do
+		h="$builddir/include/linux/compiler-gcc$v.h"
+		[ -f "$h" ] || printf '#include "compiler-gcc5.h"\n' > "$h"
+	done
+}
+
 build() {
 	unset LDFLAGS
 
@@ -40,12 +48,14 @@ build() {
 	sed -i 's/^CONFIG_CROSS_COMPILE=.*/CONFIG_CROSS_COMPILE=""/' "$srcdir/$_config" || true
 
 	cp "$srcdir/$_config" "$builddir/.config"
-	make -C "$builddir" ARCH="arm64" olddefconfig
+	make -C "$builddir" ARCH="arm64" HOSTCFLAGS="-fcommon -Wno-error" olddefconfig
 
 	# Image.gz-dtb: kernel + appended MediaTek DTB (CONFIG_BUILD_ARM64_APPENDED_DTB_IMAGE)
-	make -C "$builddir" ARCH="arm64" KCFLAGS="-Wno-error" -j"$JOBS" Image.gz-dtb
+	make -C "$builddir" ARCH="arm64" KCFLAGS="-Wno-error" \
+		HOSTCFLAGS="-fcommon -Wno-error" -j"$JOBS" Image.gz-dtb
 	if grep -q '^CONFIG_MODULES=y' "$builddir/.config"; then
-		make -C "$builddir" ARCH="arm64" KCFLAGS="-Wno-error" -j"$JOBS" modules
+		make -C "$builddir" ARCH="arm64" KCFLAGS="-Wno-error" \
+			HOSTCFLAGS="-fcommon -Wno-error" -j"$JOBS" modules
 	fi
 }
 
