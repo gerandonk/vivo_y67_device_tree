@@ -43,17 +43,21 @@ build() {
 	make -C "$builddir" ARCH="arm64" olddefconfig
 
 	# Image.gz-dtb: kernel + appended MediaTek DTB (CONFIG_BUILD_ARM64_APPENDED_DTB_IMAGE)
-	make -C "$builddir" ARCH="arm64" -j"$JOBS" Image.gz-dtb
+	make -C "$builddir" ARCH="arm64" KCFLAGS="-Wno-error" -j"$JOBS" Image.gz-dtb
+	if grep -q '^CONFIG_MODULES=y' "$builddir/.config"; then
+		make -C "$builddir" ARCH="arm64" KCFLAGS="-Wno-error" -j"$JOBS" modules
+	fi
 }
 
 package() {
 	install -Dm644 "$builddir"/arch/arm64/boot/Image.gz-dtb \
 		"$pkgdir"/boot/vmlinuz-$_flavor
 
-	make -C "$builddir" ARCH="arm64" \
-		INSTALL_MOD_PATH="$pkgdir" modules_install
-
-	rm -f "$pkgdir"/lib/modules/*/build "$pkgdir"/lib/modules/*/source
+	if grep -q '^CONFIG_MODULES=y' "$builddir/.config"; then
+		make -C "$builddir" ARCH="arm64" \
+			INSTALL_MOD_PATH="$pkgdir" modules_install
+		rm -f "$pkgdir"/lib/modules/*/build "$pkgdir"/lib/modules/*/source
+	fi
 }
 
 sha512sums="

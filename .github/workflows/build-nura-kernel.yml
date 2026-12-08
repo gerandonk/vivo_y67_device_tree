@@ -35,12 +35,23 @@ jobs:
           cp "${{ github.workspace }}/nura-port/linux-vivo-pd1612/config-vivo-pd1612.aarch64" kernel/.config
           sed -i 's/^CONFIG_CROSS_COMPILE=.*/CONFIG_CROSS_COMPILE=""/' kernel/.config
           make -C kernel ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+          grep -E '^CONFIG_MODULES(=| is not set)' kernel/.config || echo "CONFIG_MODULES not present"
 
       - name: Build Image.gz-dtb
         run: |
           make -C kernel ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
             KCFLAGS="-Wno-error" HOSTCFLAGS="-Wno-error" \
-            -j"$(nproc)" Image.gz-dtb modules
+            -j"$(nproc)" Image.gz-dtb
+
+      - name: Build modules (if enabled)
+        run: |
+          if grep -q '^CONFIG_MODULES=y' kernel/.config; then
+            make -C kernel ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+              KCFLAGS="-Wno-error" HOSTCFLAGS="-Wno-error" \
+              -j"$(nproc)" modules
+          else
+            echo "CONFIG_MODULES disabled; skipping modules"
+          fi
 
       - name: Collect artifacts
         run: |
@@ -48,9 +59,11 @@ jobs:
           cp kernel/arch/arm64/boot/Image.gz-dtb out/
           cp kernel/.config out/config-built
           cp kernel/System.map out/ || true
-          make -C kernel ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
-            INSTALL_MOD_PATH="$PWD/out/modules" modules_install
-          tar -C out/modules -czf out/modules.tar.gz lib
+          if grep -q '^CONFIG_MODULES=y' kernel/.config; then
+            make -C kernel ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+              INSTALL_MOD_PATH="$PWD/out/modules" modules_install
+            tar -C out/modules -czf out/modules.tar.gz lib
+          fi
           ls -lh out
 
       - name: Upload artifacts
