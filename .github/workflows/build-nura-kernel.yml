@@ -33,6 +33,8 @@ jobs:
       - name: Patch kernel for modern toolchain (GCC 11)
         run: |
           cd kernel
+          # Y67 board DTS + drvgen project (bbk6750_66_m)
+          sh "${{ github.workspace }}/nura-port/kernel-patches/apply_board.sh" "$PWD"
           # 3.18 ships compiler-gcc5.h only; GCC 11 needs its own include.
           if [ ! -f include/linux/compiler-gcc11.h ]; then
             printf '#include "compiler-gcc5.h"\n' > include/linux/compiler-gcc11.h

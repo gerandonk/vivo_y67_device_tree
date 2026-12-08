@@ -36,5 +36,7 @@ cfg = ROOT / "linux-vivo-pd1612" / "config-vivo-pd1612.aarch64"
 digest = hashlib.sha512(cfg.read_bytes()).hexdigest()
 apkbuild = (ROOT / "linux-vivo-pd1612" / "APKBUILD").read_text()
 assert digest in apkbuild, "config sha512 mismatch in APKBUILD"
-
+assert (ROOT / "kernel-patches" / "dts" / "bbk6750_66_m.dts").exists()
+assert (ROOT / "kernel-patches" / "board" / "dct" / "dct" / "cust.dtsi").exists()
+assert (ROOT / "kernel-patches" / "board" / "dct" / "dct" / "codegen.dws").exists()
 print("OK: offsets match boot.img, checksums consistent")

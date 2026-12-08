@@ -60,6 +60,13 @@ pmbootstrap build device-vivo-pd1612
 pmbootstrap install
 ```
 
+## Kernel board `bbk6750_66_m`
+
+CI memakai `nura-port/kernel-patches/apply_board.sh <kernel>`.
+- DTS baru: `nura-port/kernel-patches/dts/bbk6750_66_m.dts` (modulasi dari `even6755_65u_m.dts`: model Vivo Y67, RAM 4 GB, panel H546DAN08).
+- Board drvgen: `nura-port/kernel-patches/board/dct/dct/`.
+- Config: `CONFIG_ARCH_MTK_PROJECT="bbk6750_66_m"`, DTB names `bbk6750_66_m`, LCM `H546DAN08` (720x1280), alternatif panel: `TDO_BD0546U71070`, `TDO_BD0546U71067`, `HX8399_C_CSHMDS11487QR`, `R63315_GWMD13752A`.
+
 ## Flash
 
 Bootloader stock tidak punya fastboot yang bisa dipakai; deviceinfo memakai **mtkclient** (BROM),

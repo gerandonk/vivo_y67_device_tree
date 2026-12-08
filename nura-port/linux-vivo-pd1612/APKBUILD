@@ -26,6 +26,9 @@ builddir="$srcdir/kernel_vivo_y67-$_commit"
 source="
 	$pkgname-$_commit.tar.gz::https://github.com/$_repository/archive/$_commit.tar.gz
 	$_config
+	bbk6750_66_m.dts
+	cust.dtsi
+	codegen.dws
 	"
 
 # Upstream URL: https://github.com/Wenhi/kernel_vivo_y67 (branch 3.18)
@@ -33,6 +36,12 @@ source="
 # checksums: run `pmbootstrap checksum linux-vivo-pd1612` on first build.
 
 prepare() {
+	# Y67 board (DTS + drvgen project), copied into the kernel tree.
+	cp "$srcdir"/bbk6750_66_m.dts "$builddir"/arch/arm64/boot/dts/
+	mkdir -p "$builddir"/drivers/misc/mediatek/mach/mt6755/bbk6750_66_m/dct/dct
+	cp "$srcdir"/cust.dtsi "$srcdir"/codegen.dws \
+		"$builddir"/drivers/misc/mediatek/mach/mt6755/bbk6750_66_m/dct/dct/
+
 	# 3.18 ships compiler-gcc5.h max; newer GCC needs a shim include.
 	for v in $(seq 6 20); do
 		h="$builddir/include/linux/compiler-gcc$v.h"
@@ -81,5 +90,8 @@ package() {
 
 sha512sums="
 SKIP  $pkgname-$_commit.tar.gz
-6ebe48906a2349f4a5c4ff0201ecd2fad1fb0871f4ec63b010737e8064b45aeeee1a5ba8c5e7851bdae6df53caaa20452e5a083811d3d70cca42abb058f75679  $_config
+25d5dfe954d2ec01d6c409a63d0d874480218625c84107a546ef0204130396105efcb7c2d2e709062e6f3c2f97269b15751e781e545dd9e5ad98913b5aa0c598  $_config
+dbf440506205125a3e1a822f97e854f63cf17b9a39f22b57daccb34b3a135d522fce5223f60e3a16e99609b42bca9e294e345326c4eb7a9de6b6a1a0840b8f50  bbk6750_66_m.dts
+63968864c5bec0820df6dbf52f0787c4492da72338fd7d2e180b3fd94ae40d72adf90f2ea17edf12b4acecfcfebb6ce771ba1578f63b98ed0eb27acc9adc8cf3  cust.dtsi
+762f274e89de39e7e82249ca552bcbcbec25f0388561166650fa9755f9e2d45a2ad96212b842a12c0d75e4175dce1235bda868f1149fab0363296e97b10fcb03  codegen.dws
 "
