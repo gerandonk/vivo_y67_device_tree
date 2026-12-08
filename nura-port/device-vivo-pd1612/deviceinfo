@@ -1,0 +1,25 @@
+# Reference: https://docs.nura.eco/pmaports/main/deviceinfo-reference.html
+deviceinfo_format_version="0"
+deviceinfo_name="Vivo Y67"
+deviceinfo_manufacturer="vivo"
+deviceinfo_codename="vivo-pd1612"
+deviceinfo_year="2016"
+deviceinfo_arch="aarch64"
+
+# Device
+deviceinfo_chassis="handset"
+deviceinfo_external_storage="true"
+
+# Bootloader / flashing (MediaTek BROM, no fastboot on stock bootloader)
+deviceinfo_flash_method="mtkclient"
+deviceinfo_flash_offset_base="0x40000000"
+deviceinfo_flash_offset_kernel="0x00080000"
+deviceinfo_flash_offset_ramdisk="0x05000000"
+deviceinfo_flash_offset_second="0x00f00000"
+deviceinfo_flash_offset_tags="0x04000000"
+deviceinfo_flash_pagesize="2048"
+deviceinfo_flash_mtkclient_partition_rootfs="system"
+
+# Boot image (header v0, standard Android header -- offsets dumped from stock boot.img)
+deviceinfo_header_version="0"
+deviceinfo_generate_bootimg="true"

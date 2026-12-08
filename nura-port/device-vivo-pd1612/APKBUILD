@@ -1,0 +1,24 @@
+# Reference: https://docs.nura.eco/pmaports/main/device-package.html
+pkgname=device-vivo-pd1612
+pkgver=0.1
+pkgrel=0
+pkgdesc="Vivo Y67 (PD1612, MT6750)"
+url="https://wiki.nura.eco/wiki/Vivo_Y67_(PD1612)"
+arch="aarch64"
+license="MIT"
+depends=""
+makedepends=""
+install=""
+subpackages=""
+source="
+	deviceinfo
+	"
+
+package() {
+	install -Dm644 "$srcdir"/deviceinfo \
+		"$pkgdir"/usr/share/deviceinfo/deviceinfo
+}
+
+sha512sums="
+242dc5adec45e679090d0f6aa644d37e2203284af6cd7b6b5999106147f55f629289119356331caf758cdfb6a36762d95c6108434d694f5c08ad21ead82a63d0  deviceinfo
+"

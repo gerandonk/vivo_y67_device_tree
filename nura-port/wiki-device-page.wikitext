@@ -1,0 +1,81 @@
+<!-- Draf halaman wiki Nura. Judul: "Vivo Y67 (vivo-pd1612)".
+     Ganti File:... dengan foto sendiri (jangan ambil dari internet). -->
+{{Infobox device
+<!-- Main -->
+| manufacturer = vivo
+| name         = Y67
+| codename     = vivo-pd1612
+| model        = PD1612
+| image        = File:CHANGE_ME_vivo-pd1612.jpg
+| imagecaption = Vivo Y67 front
+| releaseyear  = 2016
+
+| booting = no
+| status  = kernel compiles (belum diuji)
+
+| packaged = no
+| category = downstream
+
+<!-- Hardware -->
+| chipset = MediaTek MT6750
+| cpu     = 8x 1.5 GHz Cortex-A53
+| gpu     = Mali-T860 MP2 @ 520 MHz
+| display = 720 x 1280 IPS @ 60 Hz, 5.5"
+| storage = 32 GB
+| memory  = 3/4 GB
+| architecture = aarch64
+
+<!-- Software -->
+| originalsoftware = Android
+| originalversion  = 6.0
+| extendedversion  =
+| optionalsoftware = LineageOS 14.1
+
+<!-- Nura -->
+| type       = handset
+| pmoskernel = 3.18.22
+}}
+
+== Porting notes ==
+
+Downstream kernel: [https://github.com/Wenhi/kernel_vivo_y67 Wenhi/kernel_vivo_y67]
+(branch `3.18`, commit `37606f1c`), defconfig `y67_flexy_defconfig`.
+Kernel package memakai appended DTB `even6755_65u_m`; DTB khusus `bbk6750_66_m` belum ada.
+
+Boot image offsets (dari stock `boot.img`):
+
+* base: `0x40000000`
+* kernel: `0x00080000`
+* ramdisk: `0x05000000`
+* second: `0x00f00000`
+* tags: `0x04000000`
+* pagesize: `2048`
+
+Flash method: `mtkclient` (BROM), rootfs ke partisi `system`.
+
+== Status fitur ==
+
+{| class="wikitable"
+! Fitur !! Status
+|-
+| Display || -
+|-
+| Touchscreen || -
+|-
+| Wi-Fi || -
+|-
+| Bluetooth || -
+|-
+| Audio || -
+|-
+| Camera || -
+|-
+| Mobile data || -
+|-
+| USB || -
+|}
+
+== See also ==
+
+* [[Porting to a new device]]
+* [[Deviceinfo reference]]

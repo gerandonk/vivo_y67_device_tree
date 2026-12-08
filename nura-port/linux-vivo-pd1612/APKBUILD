@@ -1,0 +1,62 @@
+# Reference: https://docs.nura.eco/pmaports/main/kernel-package-downstream.html
+pkgname=linux-vivo-pd1612
+pkgver=3.18.22
+pkgrel=0
+pkgdesc="Vivo Y67 (PD1612) downstream kernel"
+arch="aarch64"
+license="GPL-2.0-only"
+options="!strip !check !tracedeps !spdx"
+
+makedepends="
+	bc
+	bison
+	build-base
+	flex
+	openssl-dev
+	perl
+	"
+
+_flavor="vivo-pd1612"
+_config="config-$_flavor.$CARCH"
+_repository="Wenhi/kernel_vivo_y67"
+_commit="37606f1c28de62207a0f54b024dda836dbdbf477"
+
+builddir="$srcdir/kernel_vivo_y67-$_commit"
+
+source="
+	$pkgname-$_commit.tar.gz::https://github.com/$_repository/archive/$_commit.tar.gz
+	$_config
+	"
+
+# Upstream URL: https://github.com/Wenhi/kernel_vivo_y67 (branch 3.18)
+# Defconfig: y67_flexy_defconfig (DTB base even6755_65u_m, appended -> Image.gz-dtb)
+# checksums: run `pmbootstrap checksum linux-vivo-pd1612` on first build.
+
+build() {
+	unset LDFLAGS
+
+	# Kernel tree expects the Android toolchain prefix only in its default
+	# .config; Alpine gcc targets aarch64 natively, so blank it out.
+	sed -i 's/^CONFIG_CROSS_COMPILE=.*/CONFIG_CROSS_COMPILE=""/' "$srcdir/$_config" || true
+
+	cp "$srcdir/$_config" "$builddir/.config"
+	make -C "$builddir" ARCH="arm64" olddefconfig
+
+	# Image.gz-dtb: kernel + appended MediaTek DTB (CONFIG_BUILD_ARM64_APPENDED_DTB_IMAGE)
+	make -C "$builddir" ARCH="arm64" -j"$JOBS" Image.gz-dtb
+}
+
+package() {
+	install -Dm644 "$builddir"/arch/arm64/boot/Image.gz-dtb \
+		"$pkgdir"/boot/vmlinuz-$_flavor
+
+	make -C "$builddir" ARCH="arm64" \
+		INSTALL_MOD_PATH="$pkgdir" modules_install
+
+	rm -f "$pkgdir"/lib/modules/*/build "$pkgdir"/lib/modules/*/source
+}
+
+sha512sums="
+SKIP  $pkgname-$_commit.tar.gz
+6ebe48906a2349f4a5c4ff0201ecd2fad1fb0871f4ec63b010737e8064b45aeeee1a5ba8c5e7851bdae6df53caaa20452e5a083811d3d70cca42abb058f75679  $_config
+"

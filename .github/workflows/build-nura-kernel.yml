@@ -1,0 +1,61 @@
+name: Build Nura kernel (Vivo Y67)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "nura-port/linux-vivo-pd1612/**"
+      - ".github/workflows/build-nura-kernel.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout scaffold (device/config)
+        uses: actions/checkout@v4
+
+      - name: Checkout kernel source
+        uses: actions/checkout@v4
+        with:
+          repository: Wenhi/kernel_vivo_y67
+          ref: 37606f1c28de62207a0f54b024dda836dbdbf477
+          path: kernel
+          fetch-depth: 1
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential flex gcc-aarch64-linux-gnu libssl-dev xz-utils
+          aarch64-linux-gnu-gcc --version
+
+      - name: Configure
+        run: |
+          cp "${{ github.workspace }}/nura-port/linux-vivo-pd1612/config-vivo-pd1612.aarch64" kernel/.config
+          sed -i 's/^CONFIG_CROSS_COMPILE=.*/CONFIG_CROSS_COMPILE=""/' kernel/.config
+          make -C kernel ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+
+      - name: Build Image.gz-dtb
+        run: |
+          make -C kernel ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            KCFLAGS="-Wno-error" HOSTCFLAGS="-Wno-error" \
+            -j"$(nproc)" Image.gz-dtb modules
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p out
+          cp kernel/arch/arm64/boot/Image.gz-dtb out/
+          cp kernel/.config out/config-built
+          cp kernel/System.map out/ || true
+          make -C kernel ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
+            INSTALL_MOD_PATH="$PWD/out/modules" modules_install
+          tar -C out/modules -czf out/modules.tar.gz lib
+          ls -lh out
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nura-kernel-vivo-pd1612
+          path: out/
+          if-no-files-found: error
