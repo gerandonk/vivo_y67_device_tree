@@ -38,6 +38,10 @@ prepare() {
 		h="$builddir/include/linux/compiler-gcc$v.h"
 		[ -f "$h" ] || printf '#include "compiler-gcc5.h"\n' > "$h"
 	done
+	# Vendor tree forces -Werror after KCFLAGS; strip it so -Wno-error wins.
+	find "$builddir" -name Makefile -o -name Kbuild | while read -r f; do
+		sed -i 's/-Werror[^ ]*//g' "$f"
+	done
 }
 
 build() {
